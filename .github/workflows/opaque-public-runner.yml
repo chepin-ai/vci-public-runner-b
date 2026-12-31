@@ -172,7 +172,11 @@ jobs:
               if bundle_dir == '.':
                   bundle_dir = ''
               bundle_prefix = bundle_dir + '/' if bundle_dir else ''
-              tree = require('GET', '/repos/' + full_name + '/git/trees/' + quote(branch, safe=''),
+              source_ref = require('GET', '/repos/' + full_name + '/git/ref/heads/' + quote(branch, safe=''))
+              source_commit = source_ref['object']['sha']
+              source_commit_data = require('GET', '/repos/' + full_name + '/git/commits/' + source_commit)
+              source_tree = source_commit_data['tree']['sha']
+              tree = require('GET', '/repos/' + full_name + '/git/trees/' + source_tree,
                              params={'recursive': 1})
               if tree.get('truncated'):
                   raise RuntimeError('tree_truncated')
@@ -264,7 +268,8 @@ jobs:
                       'schema': 1, 'public_run_id': RUN_ID,
                       'entrypoint_exit': entrypoint_exit,
                       'selector_sha256': wanted,
-                      'source_tree': tree['sha'],
+                      'source_tree': source_tree,
+                      'source_commit': source_commit,
                   }
                   artifacts.append(('run-receipt.json', json.dumps(receipt, indent=2).encode()))
                   print(json.dumps({'status': 'ENTRYPOINT_COMPLETED', 'exit_code': entrypoint_exit,
